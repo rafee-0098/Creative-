@@ -1,163 +1,483 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050608">
-<title>Love, in Every Language</title>
+<title>Love in Every Language</title>
+
 <style>
-:root{color-scheme:dark;--gold:#ffdca0;--cream:#fff0d5}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050608;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
-body{display:grid;place-items:center}
-#app{position:relative;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#17151a 0%,#09090d 42%,#030405 100%);isolation:isolate}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-#glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,196,112,.18),transparent 17%);opacity:0;transition:opacity .25s}
-#app.active #glow{opacity:1}
-#top{position:absolute;top:max(18px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none}
-#top .eyebrow{font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:#b7a58e}
-#top .hint{margin-top:8px;font-size:12px;color:#8e8b89}
-#controls{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:10px}
-button{border:1px solid rgba(255,226,187,.2);background:rgba(20,20,23,.72);color:#f5e9d7;padding:11px 17px;border-radius:999px;font-size:12px;letter-spacing:.06em;backdrop-filter:blur(12px);cursor:pointer}
-button:active{transform:scale(.97)}
-#status{position:absolute;bottom:max(78px,calc(env(safe-area-inset-bottom) + 58px));left:0;right:0;text-align:center;color:#9c9185;font-size:11px;letter-spacing:.04em;pointer-events:none}
-#loader{position:absolute;inset:0;display:grid;place-items:center;background:#050608;z-index:5;transition:opacity .45s}
-#loader.hide{opacity:0;pointer-events:none}
-.loaderText{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:#c9b69a}
-#error{display:none;color:#f0c9b4;text-align:center;padding:24px}
-@media(min-width:700px){#top{top:28px}#top .eyebrow{font-size:11px}#top .hint{font-size:13px}button{font-size:13px;padding:12px 20px}}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #050608;
+  font-family: Arial, sans-serif;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at center,
+    #17151a,
+    #08080b 65%,
+    #030405
+  );
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+
+.header {
+  position: absolute;
+  top: 25px;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.heading {
+  color: #e9d6b8;
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.subtitle {
+  margin-top: 9px;
+  color: #99918b;
+  font-size: 12px;
+}
+
+#glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 195, 115, .17),
+    transparent 18%
+  );
+  transition: opacity .25s;
+}
+
+#app.active #glow {
+  opacity: 1;
+}
+
+.controls {
+  position: absolute;
+  bottom: max(25px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  z-index: 2;
+}
+
+button {
+  padding: 12px 20px;
+  border-radius: 30px;
+  border: 1px solid rgba(255, 225, 180, .25);
+  background: rgba(25, 24, 27, .85);
+  color: #f5e8d4;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+button:active {
+  transform: scale(.96);
+}
+
+#status {
+  position: absolute;
+  bottom: 85px;
+  width: 100%;
+  text-align: center;
+  color: #a69a8b;
+  font-size: 11px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+#loader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #050608;
+  z-index: 5;
+  transition: opacity .5s;
+}
+
+#loader.hide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader-text {
+  color: #d7bd96;
+  font-size: 11px;
+  letter-spacing: 4px;
+}
+
+@media (min-width: 700px) {
+  .heading { font-size: 13px; }
+  button { font-size: 13px; }
+}
 </style>
 </head>
+
 <body>
+
 <div id="app">
   <canvas id="scene"></canvas>
   <div id="glow"></div>
-  <div id="top"><div class="eyebrow">A thousand ways to say it</div><div class="hint">Hover over a word · Tap or click to explore</div></div>
-  <div id="status">Every little word is part of the portrait</div>
-  <div id="controls"><button id="replay">↻ Replay</button><button id="reset">◎ Full portrait</button></div>
-  <div id="loader"><div class="loaderText">Gathering little lights…</div></div>
-  <div id="error">Could not load portrait.webp. Keep it beside index.html and refresh.</div>
+
+  <div class="header">
+    <div class="heading">A Thousand Ways To Say It</div>
+    <div class="subtitle">
+      Hover over the portrait · Click to explore
+    </div>
+  </div>
+
+  <div id="status">
+    Every little word is part of the portrait
+  </div>
+
+  <div class="controls">
+    <button id="replay">↻ Replay</button>
+    <button id="reset">◎ Full Portrait</button>
+  </div>
+
+  <div id="loader">
+    <div class="loader-text">Gathering little lights...</div>
+  </div>
 </div>
+
 <script>
 (() => {
- const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:true});
- const app=document.getElementById('app'),glow=document.getElementById('glow');
- const img=new Image(); img.src='portrait.webp';
- let W=0,H=0,dpr=1,fit=1,baseX=0,baseY=0;
- let reveal=0,started=0,animStart=0,cam={x:0,y:0,z:1},from={x:0,y:0,z:1},to={x:0,y:0,z:1},camStart=0,camDur=650;
- let hover=null,selected=null,particles=[],raf=0,last=0;
- const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- function resize(){
-   dpr=Math.min(devicePixelRatio||1,1.6); W=innerWidth;H=innerHeight;
-   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
-   ctx.setTransform(dpr,0,0,dpr,0,0);
-   if(img.complete&&img.naturalWidth) layout();
- }
- function layout(){
-   const maxW=Math.min(W*.92,700),maxH=H*.78;
-   fit=Math.min(maxW/img.width,maxH/img.height);
-   baseX=(W-img.width*fit)/2;
-   baseY=(H-img.height*fit)/2+12;
- }
- function spawn(){
-   particles=[];
-   const n=Math.min(85,Math.round(W/5));
-   for(let i=0;i<n;i++)particles.push({x:Math.random()*W,y:H+Math.random()*H*.5,v:.35+Math.random()*.9,r:.6+Math.random()*1.5,a:.25+Math.random()*.65,phase:Math.random()*6.28,drift:(Math.random()-.5)*.35});
- }
- function ease(t){return 1-Math.pow(1-t,3)}
- function setCamera(x,y,z){
-   from={...cam};to={x,y,z};camStart=performance.now();camDur=720;
-   selected={x,y};app.classList.add('active');
-   glow.style.setProperty('--gx',(x/W*100)+'%');glow.style.setProperty('--gy',(y/H*100)+'%');
- }
- function resetCamera(){
-   from={...cam};to={x:0,y:0,z:1};camStart=performance.now();camDur=620;
-   selected=null;app.classList.remove('active');
- }
- function cameraTick(now){
-   if(camStart){let t=clamp((now-camStart)/camDur,0,1),e=ease(t);cam.x=from.x+(to.x-from.x)*e;cam.y=from.y+(to.y-from.y)*e;cam.z=from.z+(to.z-from.z)*e;if(t>=1)camStart=0;}
- }
- function portraitRect(){return {x:baseX,y:baseY,w:img.width*fit,h:img.height*fit}}
- function screenToImage(px,py){
-   const r=portraitRect();
-   const sx=(px-W/2-cam.x)/cam.z+W/2;
-   const sy=(py-H/2-cam.y)/cam.z+H/2;
-   return {x:(sx-r.x)/fit,y:(sy-r.y)/fit};
- }
- function pointerPos(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
- function choose(e){
-   if(reveal<.97)return;
-   const p=pointerPos(e),q=screenToImage(p.x,p.y),r=portraitRect();
-   if(q.x<0||q.y<0||q.x>img.width||q.y>img.height)return;
-   // Convert the tapped point back to its unzoomed screen position,
-   // so tapping a second word while zoomed recentres that exact new location.
-   const originalX=r.x+q.x*fit, originalY=r.y+q.y*fit;
-   const targetX=(W/2-originalX)*2.55;
-   const targetY=(H/2-originalY)*2.55;
-   setCamera(targetX,targetY,2.55);
- }
- canvas.addEventListener('pointermove',e=>{
-   const p=pointerPos(e);
-   if(cam.z>1.05){hover=p;return}
-   const q=screenToImage(p.x,p.y),r=portraitRect();
-   hover=(q.x>=0&&q.y>=0&&q.x<=img.width&&q.y<=img.height)?p:null;
-   if(hover){glow.style.setProperty('--gx',(p.x/W*100)+'%');glow.style.setProperty('--gy',(p.y/H*100)+'%');app.classList.add('active')}
-   else if(!selected)app.classList.remove('active');
- });
- canvas.addEventListener('pointerleave',()=>{hover=null;if(!selected)app.classList.remove('active')});
- canvas.addEventListener('pointerdown',e=>{
-   if(cam.z>1.05){choose(e);return}
-   choose(e);
- });
- document.getElementById('reset').addEventListener('click',resetCamera);
- document.getElementById('replay').addEventListener('click',()=>{resetCamera();reveal=0;animStart=performance.now();spawn();});
- function draw(now){
-   raf=requestAnimationFrame(draw);
-   if(!last)last=now;const dt=Math.min(34,now-last);last=now;
-   ctx.clearRect(0,0,W,H);
-   cameraTick(now);
-   if(!started){started=now;animStart=now;}
-   const elapsed=now-animStart;
-   const duration=reduceMotion?500:3600;
-   reveal=clamp(elapsed/duration,0,1);reveal=ease(reveal);
-   // Firefly-like lights rise from the lower edge during formation.
-   ctx.save();
-   for(const p of particles){
-     p.y-=p.v*dt*.055;p.x+=Math.sin(now*.0008+p.phase)*.28+p.drift;
-     if(p.y<-8){p.y=H+Math.random()*70;p.x=Math.random()*W}
-     const life=clamp((H-p.y)/H,0,1),alpha=p.a*(.35+.65*Math.sin(now*.003+p.phase)**2)*clamp((reveal*1.25-life*.45),0,1);
-     if(alpha<=.01)continue;
-     ctx.globalAlpha=alpha;ctx.fillStyle='#ffe0a6';ctx.shadowColor='#ffd28b';ctx.shadowBlur=8;
-     ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
-   }
-   ctx.restore();
-   if(img.complete&&img.naturalWidth){
-     const r=portraitRect();
-     ctx.save();
-     ctx.translate(W/2+cam.x,H/2+cam.y);ctx.scale(cam.z,cam.z);ctx.translate(-W/2,-H/2);
-     // Reveal portrait upward, as if the fireflies are assembling it.
-     ctx.beginPath();ctx.rect(r.x,r.y+r.h*(1-reveal),r.w,r.h*reveal);ctx.clip();
-     ctx.shadowColor='rgba(255,190,110,.12)';ctx.shadowBlur=18;
-     ctx.drawImage(img,r.x,r.y,r.w,r.h);
-     ctx.restore();
-     // Subtle local glow follows hover/click without obscuring the actual words.
-     const focus=selected||hover;
-     if(focus){
-       const radius=selected?Math.min(W,H)*.17:Math.min(W,H)*.10;
-       const grad=ctx.createRadialGradient(focus.x,focus.y,2,focus.x,focus.y,radius);
-       grad.addColorStop(0,'rgba(255,210,145,.17)');grad.addColorStop(.45,'rgba(255,180,100,.07)');grad.addColorStop(1,'rgba(255,180,100,0)');
-       ctx.fillStyle=grad;ctx.beginPath();ctx.arc(focus.x,focus.y,radius,0,Math.PI*2);ctx.fill();
-     }
-   }
-   if(reveal>.99&&!camStart&&cam.z>1.05&&now-camStart>0){/* camera stays until another point is selected */}
-   if(reveal>.99&&elapsed>duration+260)document.getElementById('loader').classList.add('hide');
- }
- img.onload=()=>{resize();spawn();if(!raf)raf=requestAnimationFrame(draw)};
- img.onerror=()=>{document.getElementById('error').style.display='block';document.querySelector('.loaderText').style.display='none'};
- addEventListener('resize',resize,{passive:true});
- if(reduceMotion){document.getElementById('status').textContent='Tap any part of the portrait to zoom in';}
+
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+
+const app = document.getElementById("app");
+const glow = document.getElementById("glow");
+const loader = document.getElementById("loader");
+const statusEl = document.getElementById("status");
+
+const img = new Image();
+img.src = "portrait.webp";
+
+let W = window.innerWidth;
+let H = window.innerHeight;
+let dpr = 1;
+let fit = 1, baseX = 0, baseY = 0;
+
+let reveal = 0;
+let animationStart = 0;
+let statusUpdated = false;
+
+let camera = { x: 0, y: 0, zoom: 1 };
+let cameraFrom = { ...camera };
+let cameraTo = { ...camera };
+let cameraStart = 0;
+
+let particles = [];
+let hover = null;
+let selected = null;
+let animationFrame = null;
+
+const reduceMotion =
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  W = window.innerWidth;
+  H = window.innerHeight;
+
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  if (img.complete && img.naturalWidth) {
+    layout();
+  }
+}
+
+function layout() {
+  const maxWidth = Math.min(W * 0.92, 700);
+  const maxHeight = H * 0.76;
+
+  fit = Math.min(maxWidth / img.width, maxHeight / img.height);
+  baseX = (W - img.width * fit) / 2;
+  baseY = (H - img.height * fit) / 2 + 10;
+}
+
+function spawnParticles() {
+  particles = [];
+  const count = Math.min(85, Math.round(W / 5));
+
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: Math.random() * W,
+      y: H + Math.random() * H * 0.5,
+      speed: 0.35 + Math.random() * 0.9,
+      radius: 0.6 + Math.random() * 1.5,
+      alpha: 0.25 + Math.random() * 0.65,
+      phase: Math.random() * 6.28,
+      drift: (Math.random() - 0.5) * 0.35
+    });
+  }
+}
+
+function ease(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function animateCamera(x, y, zoom) {
+  cameraFrom = { ...camera };
+  cameraTo = { x, y, zoom };
+  cameraStart = performance.now();
+  app.classList.add("active");
+}
+
+function resetCamera() {
+  cameraFrom = { ...camera };
+  cameraTo = { x: 0, y: 0, zoom: 1 };
+  cameraStart = performance.now();
+  selected = null;
+  app.classList.remove("active");
+  statusEl.textContent = "Tap anywhere on the portrait to explore";
+}
+
+function updateCamera(now) {
+  if (!cameraStart) return;
+
+  const progress = clamp((now - cameraStart) / 700, 0, 1);
+  const e = ease(progress);
+
+  camera.x = cameraFrom.x + (cameraTo.x - cameraFrom.x) * e;
+  camera.y = cameraFrom.y + (cameraTo.y - cameraFrom.y) * e;
+  camera.zoom = cameraFrom.zoom + (cameraTo.zoom - cameraFrom.zoom) * e;
+
+  if (progress >= 1) {
+    cameraStart = 0;
+  }
+}
+
+function portraitRect() {
+  return {
+    x: baseX,
+    y: baseY,
+    width: img.width * fit,
+    height: img.height * fit
+  };
+}
+
+function pointerPosition(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: event.clientX - rect.left,
+    y: event.clientY - rect.top
+  };
+}
+
+function screenToImage(x, y) {
+  const rect = portraitRect();
+  const sx = (x - W / 2 - camera.x) / camera.zoom + W / 2;
+  const sy = (y - H / 2 - camera.y) / camera.zoom + H / 2;
+
+  return {
+    x: (sx - rect.x) / fit,
+    y: (sy - rect.y) / fit
+  };
+}
+
+function zoomToPosition(event) {
+  if (reveal < 0.97) return;
+
+  const p = pointerPosition(event);
+  const q = screenToImage(p.x, p.y);
+
+  if (q.x < 0 || q.y < 0 || q.x > img.width || q.y > img.height) return;
+
+  const rect = portraitRect();
+  const originalX = rect.x + q.x * fit;
+  const originalY = rect.y + q.y * fit;
+
+  const zoom = 2.55;
+  const targetX = (W / 2 - originalX) * zoom;
+  const targetY = (H / 2 - originalY) * zoom;
+
+  selected = { x: W / 2, y: H / 2 };
+  animateCamera(targetX, targetY, zoom);
+
+  statusEl.textContent = "Exploring the little details of love...";
+}
+
+canvas.addEventListener("pointermove", event => {
+  const p = pointerPosition(event);
+  hover = p;
+  glow.style.setProperty("--gx", (p.x / W * 100) + "%");
+  glow.style.setProperty("--gy", (p.y / H * 100) + "%");
+  app.classList.add("active");
+});
+
+canvas.addEventListener("pointerleave", () => {
+  hover = null;
+  if (!selected) {
+    app.classList.remove("active");
+  }
+});
+
+canvas.addEventListener("pointerdown", zoomToPosition);
+
+document.getElementById("reset").onclick = resetCamera;
+
+document.getElementById("replay").onclick = () => {
+  resetCamera();
+  reveal = 0;
+  statusUpdated = false;
+  animationStart = performance.now();
+  spawnParticles();
+  statusEl.textContent = "Watch the portrait come alive...";
+};
+
+function drawFireflies(now, dt) {
+  ctx.save();
+  for (const p of particles) {
+    p.y -= p.speed * dt * 0.055;
+    p.x += Math.sin(now * 0.0008 + p.phase) * 0.28 + p.drift;
+
+    if (p.y < -8) {
+      p.y = H + Math.random() * 70;
+      p.x = Math.random() * W;
+    }
+
+    const alpha =
+      p.alpha * (0.35 + 0.65 * Math.sin(now * 0.003 + p.phase) ** 2);
+
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "#ffe0a6";
+    ctx.shadowColor = "#ffd28b";
+    ctx.shadowBlur = 8;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function draw(now) {
+  animationFrame = requestAnimationFrame(draw);
+  ctx.clearRect(0, 0, W, H);
+
+  updateCamera(now);
+
+  if (!animationStart) {
+    animationStart = now;
+  }
+
+  const elapsed = now - animationStart;
+  const duration = reduceMotion ? 500 : 3600;
+  reveal = ease(clamp(elapsed / duration, 0, 1));
+
+  drawFireflies(now, 16);
+
+  if (img.complete && img.naturalWidth) {
+    const rect = portraitRect();
+
+    ctx.save();
+    ctx.translate(W / 2 + camera.x, H / 2 + camera.y);
+    ctx.scale(camera.zoom, camera.zoom);
+    ctx.translate(-W / 2, -H / 2);
+
+    ctx.beginPath();
+    ctx.rect(
+      rect.x,
+      rect.y + rect.height * (1 - reveal),
+      rect.width,
+      rect.height * reveal
+    );
+    ctx.clip();
+
+    ctx.shadowColor = "rgba(255,190,110,.12)";
+    ctx.shadowBlur = 18;
+    ctx.drawImage(img, rect.x, rect.y, rect.width, rect.height);
+    ctx.restore();
+
+    const focus = hover || selected;
+    if (focus) {
+      const radius = selected
+        ? Math.min(W, H) * 0.17
+        : Math.min(W, H) * 0.10;
+
+      const gradient = ctx.createRadialGradient(
+        focus.x, focus.y, 2, focus.x, focus.y, radius
+      );
+      gradient.addColorStop(0, "rgba(255,210,145,.17)");
+      gradient.addColorStop(0.45, "rgba(255,180,100,.07)");
+      gradient.addColorStop(1, "rgba(255,180,100,0)");
+
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(focus.x, focus.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (reveal >= 0.99 && !statusUpdated) {
+    statusUpdated = true;
+    statusEl.textContent = "Tap anywhere on the portrait to explore";
+  }
+}
+
+function startScene() {
+  resize();
+  spawnParticles();
+  loader.classList.add("hide");
+  animationStart = performance.now();
+  if (!animationFrame) {
+    animationFrame = requestAnimationFrame(draw);
+  }
+}
+
+img.onload = startScene;
+
+img.onerror = () => {
+  loader.classList.add("hide");
+  resize();
+  spawnParticles();
+  if (!animationFrame) {
+    animationFrame = requestAnimationFrame(draw);
+  }
+  statusEl.textContent = "Image missing: Please keep portrait.webp beside index.html";
+};
+window.addEventListener("resize", resize);
+
 })();
 </script>
+
 </body>
 </html>
