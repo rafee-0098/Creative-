@@ -133,7 +133,7 @@ button:active {
   <div class="header">
     <div class="heading">A Thousand Ways To Say It</div>
     <div class="subtitle">
-      Hover over the portrait · Click to explore
+      Hover over the portrait · Click for glowing closeup
     </div>
   </div>
 
@@ -174,9 +174,11 @@ let statusUpdated = false;
 
 let particles = [];
 let hover = null;
-let clickSpot = null;
-let clickZoomProgress = 0;
-let clickPhase = "idle"; // idle | in | hold | out
+
+// Click closeup camera & highlight state
+let clickTargetImg = null; // { x, y } in image coordinates
+let clickProgress = 0;     // 0 = normal, 1 = full closeup + glow
+let clickPhase = "idle";   // idle | in | hold | out
 let clickTime = 0;
 let animationFrame = null;
 
@@ -264,23 +266,27 @@ canvas.addEventListener("pointerdown", event => {
   const p = pointerPosition(event);
   if (!isInsidePortrait(p)) return;
 
-  clickSpot = { x: p.x, y: p.y };
+  const r = portraitRect();
+  clickTargetImg = {
+    x: (p.x - r.x) / fit,
+    y: (p.y - r.y) / fit
+  };
   clickPhase = "in";
   clickTime = performance.now();
-  statusEl.textContent = "Exploring the little details of love...";
+  statusEl.textContent = "Closeup & glowing highlight...";
 });
 
 document.getElementById("reset").onclick = () => {
   clickPhase = "idle";
-  clickSpot = null;
-  clickZoomProgress = 0;
-  statusEl.textContent = "Hover or tap any word to magnify & glow";
+  clickTargetImg = null;
+  clickProgress = 0;
+  statusEl.textContent = "Hover to magnify · Click any word for glowing closeup";
 };
 
 document.getElementById("replay").onclick = () => {
   clickPhase = "idle";
-  clickSpot = null;
-  clickZoomProgress = 0;
+  clickTargetImg = null;
+  clickProgress = 0;
   reveal = 0;
   statusUpdated = false;
   animationStart = performance.now();
@@ -314,59 +320,120 @@ function drawFireflies(now, dt) {
   ctx.restore();
 }
 
-function updateClickZoom(now) {
+function updateClickState(now) {
   if (clickPhase === "idle") {
-    clickZoomProgress = 0;
+    clickProgress = 0;
     return;
   }
 
   const dt = now - clickTime;
 
   if (clickPhase === "in") {
-    const t = clamp(dt / 320, 0, 1);
-    clickZoomProgress = ease(t);
+    const t = clamp(dt / 450, 0, 1);
+    clickProgress = ease(t);
     if (t >= 1) {
       clickPhase = "hold";
       clickTime = now;
     }
   } else if (clickPhase === "hold") {
-    clickZoomProgress = 1;
-    if (dt >= 1200) {
+    clickProgress = 1;
+    if (dt >= 1800) {
       clickPhase = "out";
       clickTime = now;
     }
   } else if (clickPhase === "out") {
-    const t = clamp(dt / 450, 0, 1);
-    clickZoomProgress = 1 - ease(t);
+    const t = clamp(dt / 550, 0, 1);
+    clickProgress = 1 - ease(t);
     if (t >= 1) {
       clickPhase = "idle";
-      clickSpot = null;
-      clickZoomProgress = 0;
-      statusEl.textContent = "Hover or tap any word to magnify & glow";
+      clickTargetImg = null;
+      clickProgress = 0;
+      statusEl.textContent = "Hover to magnify · Click any word for glowing closeup";
     }
   }
 }
 
-function drawMagnifier(px, py, radius, zoom, isClick) {
+function drawHighlightBubble(cx, cy, radius, imgX, imgY, zoom, alpha) {
+  const sampleW = (radius * 2) / (fit * zoom);
+  const sampleH = (radius * 2) / (fit * zoom);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // Bright outer pink-gold glow
+  ctx.shadowColor = "rgba(255, 45, 110, 0.85)";
+  ctx.shadowBlur = 38;
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+
+  // Clip magnified text inside circle
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.clip();
+
+  ctx.shadowBlur = 0;
+  ctx.drawImage(
+    img,
+    imgX - sampleW / 2,
+    imgY - sampleH / 2,
+    sampleW,
+    sampleH,
+    cx - radius,
+    cy - radius,
+    radius * 2,
+    radius * 2
+  );
+
+  // Vibrant pink-gold color glow overlay
+  const grad = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
+  grad.addColorStop(0, "rgba(255, 70, 125, 0.30)");
+  grad.addColorStop(0.65, "rgba(255, 165, 50, 0.18)");
+  grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+  ctx.globalCompositeOperation = "color";
+  ctx.fillStyle = grad;
+  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+  // Extra screen glow highlight
+  ctx.globalCompositeOperation = "screen";
+  ctx.fillStyle = "rgba(255, 110, 145, 0.18)";
+  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+  ctx.restore();
+
+  // Glowing border ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = "rgba(255, 65, 120, 0.95)";
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawHoverMagnifier(px, py) {
   const rect = portraitRect();
   const sx = (px - rect.x) / fit;
   const sy = (py - rect.y) / fit;
+  const radius = Math.min(W, H) * 0.105;
+  const zoom = 2.25;
 
   const sampleW = (radius * 2) / (fit * zoom);
   const sampleH = (radius * 2) / (fit * zoom);
 
   ctx.save();
-
-  // Outer colorful glow ring
-  ctx.shadowColor = isClick ? "rgba(255, 45, 110, 0.85)" : "rgba(255, 115, 70, 0.65)";
-  ctx.shadowBlur = isClick ? 36 : 22;
+  ctx.shadowColor = "rgba(255, 115, 70, 0.65)";
+  ctx.shadowBlur = 22;
 
   ctx.beginPath();
   ctx.arc(px, py, radius, 0, Math.PI * 2);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
 
-  // Clip inside lens and draw magnified portrait
   ctx.save();
   ctx.beginPath();
   ctx.arc(px, py, radius, 0, Math.PI * 2);
@@ -385,28 +452,25 @@ function drawMagnifier(px, py, radius, zoom, isClick) {
     radius * 2
   );
 
-  // Subtle vibrant color tint glow on the magnified text
   const grad = ctx.createRadialGradient(px, py, radius * 0.1, px, py, radius);
-  grad.addColorStop(0, isClick ? "rgba(255, 80, 130, 0.28)" : "rgba(255, 160, 60, 0.20)");
-  grad.addColorStop(0.65, isClick ? "rgba(255, 165, 50, 0.16)" : "rgba(255, 100, 130, 0.10)");
+  grad.addColorStop(0, "rgba(255, 160, 60, 0.20)");
+  grad.addColorStop(0.65, "rgba(255, 100, 130, 0.10)");
   grad.addColorStop(1, "rgba(255, 255, 255, 0)");
 
   ctx.globalCompositeOperation = "color";
   ctx.fillStyle = grad;
   ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
 
-  // Extra bright center highlight
   ctx.globalCompositeOperation = "screen";
-  ctx.fillStyle = isClick ? "rgba(255, 100, 140, 0.18)" : "rgba(255, 190, 90, 0.12)";
+  ctx.fillStyle = "rgba(255, 190, 90, 0.12)";
   ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
 
   ctx.restore();
 
-  // Glowing border ring
   ctx.beginPath();
   ctx.arc(px, py, radius, 0, Math.PI * 2);
-  ctx.lineWidth = isClick ? 3.5 : 2;
-  ctx.strokeStyle = isClick ? "rgba(255, 65, 120, 0.9)" : "rgba(255, 135, 85, 0.85)";
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255, 135, 85, 0.85)";
   ctx.stroke();
 
   ctx.restore();
@@ -425,13 +489,30 @@ function draw(now) {
   reveal = ease(clamp(elapsed / duration, 0, 1));
 
   drawFireflies(now, 16);
-  updateClickZoom(now);
+  updateClickState(now);
 
   if (img.complete && img.naturalWidth) {
     const rect = portraitRect();
 
-    // Draw base portrait (bottom to top reveal)
+    // Calculate full image closeup transform
+    let zoom = 1;
+    let tx = 0;
+    let ty = 0;
+
+    if (clickTargetImg && clickProgress > 0.001) {
+      zoom = 1 + 1.4 * clickProgress; // Zooms full portrait up to ~2.4x
+      const origX = rect.x + clickTargetImg.x * fit;
+      const origY = rect.y + clickTargetImg.y * fit;
+      tx = (W / 2 - origX) * clickProgress;
+      ty = (H / 2 - origY) * clickProgress;
+    }
+
+    // Draw full portrait (with bottom-to-top reveal + closeup camera)
     ctx.save();
+    ctx.translate(W / 2 + tx * zoom, H / 2 + ty * zoom);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-W / 2, -H / 2);
+
     ctx.beginPath();
     ctx.rect(
       rect.x,
@@ -443,13 +524,63 @@ function draw(now) {
     ctx.drawImage(img, rect.x, rect.y, rect.width, rect.height);
     ctx.restore();
 
-    // Draw interactive hover magnifier or click zoom bubble
-    if (reveal >= 0.95) {
-      if (clickSpot && clickZoomProgress > 0.01) {
-        const radius = Math.min(W, H) * (0.09 + 0.11 * clickZoomProgress);
-        const zoom = 1 + 1.9 * clickZoomProgress;
-        drawMagnifier(clickSpot.x, clickSpot.y, radius, zoom, true);
-      } else if (hover && isInsidePortrait(hover)) {
+    // Soft white spotlight veil during closeup so highlighted text pops
+    if (clickTargetImg && clickProgress > 0.001) {
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, " + (0.48 * clickProgress) + ")";
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+
+      const radius = Math.min(W, H) * (0.12 + 0.06 * clickProgress);
+      drawHighlightBubble(
+        W / 2,
+        H / 2,
+        radius,
+        clickTargetImg.x,
+        clickTargetImg.y,
+        2.5,
+        clickProgress
+      );
+    } else if (reveal >= 0.95 && hover && isInsidePortrait(hover)) {
+      drawHoverMagnifier(hover.x, hover.y);
+    }
+  }
+
+  if (reveal >= 0.99 && !statusUpdated) {
+    statusUpdated = true;
+    statusEl.textContent = "Hover to magnify · Click any word for glowing closeup";
+  }
+}
+
+function startScene() {
+  resize();
+  spawnParticles();
+  loader.classList.add("hide");
+  animationStart = performance.now();
+  if (!animationFrame) {
+    animationFrame = requestAnimationFrame(draw);
+  }
+}
+
+img.onload = startScene;
+
+img.onerror = () => {
+  loader.classList.add("hide");
+  resize();
+  spawnParticles();
+  if (!animationFrame) {
+    animationFrame = requestAnimationFrame(draw);
+  }
+  statusEl.textContent = "Image missing: Please keep '" + imageName + "' beside index.html";
+};
+
+window.addEventListener("resize", resize);
+
+})();
+</script>
+
+</body>
+</html>  } else if (hover && isInsidePortrait(hover)) {
         const radius = Math.min(W, H) * 0.105;
         drawMagnifier(hover.x, hover.y, radius, 2.25, false);
       }
