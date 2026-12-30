@@ -183,8 +183,9 @@ const glow = document.getElementById("glow");
 const loader = document.getElementById("loader");
 const statusEl = document.getElementById("status");
 
+const imageName = "Multilingual Love Letter Portrait.png";
 const img = new Image();
-img.src = "Multilingual Love Letter Portrait.png";
+img.src = encodeURIComponent(imageName);
 
 let W = window.innerWidth;
 let H = window.innerHeight;
@@ -472,7 +473,16 @@ img.onerror = () => {
   if (!animationFrame) {
     animationFrame = requestAnimationFrame(draw);
   }
-  statusEl.textContent = "Image missing: Please keep portrait.webp beside index.html";
+  statusEl.textContent = "Image missing: Please keep '" + imageName + "' beside index.html";
+};
+
+window.addEventListener("resize", resize);
+
+})();
+</script>
+
+</body>
+</html>tusEl.textContent = "Image missing: Please keep portrait.webp beside index.html";
 };
 window.addEventListener("resize", resize);
 
