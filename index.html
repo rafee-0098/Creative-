@@ -35,7 +35,7 @@ canvas {
   width: 100%;
   height: 100%;
   touch-action: manipulation;
-  cursor: pointer;
+  cursor: zoom-in;
 }
 
 .header {
@@ -58,24 +58,6 @@ canvas {
   margin-top: 9px;
   color: #7d6d62;
   font-size: 12px;
-}
-
-#glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    circle at var(--gx, 50%) var(--gy, 50%),
-    rgba(255, 95, 130, 0.28),
-    rgba(255, 180, 70, 0.16) 14%,
-    transparent 28%
-  );
-  transition: opacity .25s;
-}
-
-#app.active #glow {
-  opacity: 1;
 }
 
 .controls {
@@ -147,7 +129,6 @@ button:active {
 
 <div id="app">
   <canvas id="scene"></canvas>
-  <div id="glow"></div>
 
   <div class="header">
     <div class="heading">A Thousand Ways To Say It</div>
@@ -175,9 +156,6 @@ button:active {
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
-
-const app = document.getElementById("app");
-const glow = document.getElementById("glow");
 const loader = document.getElementById("loader");
 const statusEl = document.getElementById("status");
 
@@ -194,21 +172,22 @@ let reveal = 0;
 let animationStart = 0;
 let statusUpdated = false;
 
-let camera = { x: 0, y: 0, zoom: 1 };
-let cameraFrom = { ...camera };
-let cameraTo = { ...camera };
-let cameraStart = 0;
-let autoResetTimer = null;
-
 let particles = [];
 let hover = null;
-let selected = null;
+let clickSpot = null;
+let clickZoomProgress = 0;
+let clickPhase = "idle"; // idle | in | hold | out
+let clickTime = 0;
 let animationFrame = null;
 
 const reduceMotion =
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+function ease(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
 
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -250,47 +229,6 @@ function spawnParticles() {
   }
 }
 
-function ease(t) {
-  return 1 - Math.pow(1 - t, 3);
-}
-
-function animateCamera(x, y, zoom) {
-  cameraFrom = { ...camera };
-  cameraTo = { x, y, zoom };
-  cameraStart = performance.now();
-  app.classList.add("active");
-}
-
-function resetCamera() {
-  if (autoResetTimer) {
-    clearTimeout(autoResetTimer);
-    autoResetTimer = null;
-  }
-  cameraFrom = { ...camera };
-  cameraTo = { x: 0, y: 0, zoom: 1 };
-  cameraStart = performance.now();
-  selected = null;
-  if (!hover) {
-    app.classList.remove("active");
-  }
-  statusEl.textContent = "Tap anywhere on the portrait to explore";
-}
-
-function updateCamera(now) {
-  if (!cameraStart) return;
-
-  const progress = clamp((now - cameraStart) / 650, 0, 1);
-  const e = ease(progress);
-
-  camera.x = cameraFrom.x + (cameraTo.x - cameraFrom.x) * e;
-  camera.y = cameraFrom.y + (cameraTo.y - cameraFrom.y) * e;
-  camera.zoom = cameraFrom.zoom + (cameraTo.zoom - cameraFrom.zoom) * e;
-
-  if (progress >= 1) {
-    cameraStart = 0;
-  }
-}
-
 function portraitRect() {
   return {
     x: baseX,
@@ -308,72 +246,41 @@ function pointerPosition(event) {
   };
 }
 
-function screenToImage(x, y) {
-  const rect = portraitRect();
-  const sx = (x - W / 2 - camera.x) / camera.zoom + W / 2;
-  const sy = (y - H / 2 - camera.y) / camera.zoom + H / 2;
-
-  return {
-    x: (sx - rect.x) / fit,
-    y: (sy - rect.y) / fit
-  };
-}
-
-function zoomToPosition(event) {
-  if (reveal < 0.97) return;
-
-  const p = pointerPosition(event);
-  const q = screenToImage(p.x, p.y);
-
-  if (q.x < 0 || q.y < 0 || q.x > img.width || q.y > img.height) return;
-
-  if (autoResetTimer) {
-    clearTimeout(autoResetTimer);
-    autoResetTimer = null;
-  }
-
-  const rect = portraitRect();
-  const originalX = rect.x + q.x * fit;
-  const originalY = rect.y + q.y * fit;
-
-  const zoom = 2.6;
-  const targetX = (W / 2 - originalX) * zoom;
-  const targetY = (H / 2 - originalY) * zoom;
-
-  selected = { x: W / 2, y: H / 2 };
-  glow.style.setProperty("--gx", (p.x / W * 100) + "%");
-  glow.style.setProperty("--gy", (p.y / H * 100) + "%");
-  animateCamera(targetX, targetY, zoom);
-
-  statusEl.textContent = "Exploring the little details of love...";
-
-  // Automatically return to normal position after holding zoom briefly
-  autoResetTimer = setTimeout(() => {
-    resetCamera();
-  }, 1900);
+function isInsidePortrait(p) {
+  const r = portraitRect();
+  return p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
 }
 
 canvas.addEventListener("pointermove", event => {
-  const p = pointerPosition(event);
-  hover = p;
-  glow.style.setProperty("--gx", (p.x / W * 100) + "%");
-  glow.style.setProperty("--gy", (p.y / H * 100) + "%");
-  app.classList.add("active");
+  hover = pointerPosition(event);
 });
 
 canvas.addEventListener("pointerleave", () => {
   hover = null;
-  if (!selected) {
-    app.classList.remove("active");
-  }
 });
 
-canvas.addEventListener("pointerdown", zoomToPosition);
+canvas.addEventListener("pointerdown", event => {
+  if (reveal < 0.95) return;
+  const p = pointerPosition(event);
+  if (!isInsidePortrait(p)) return;
 
-document.getElementById("reset").onclick = resetCamera;
+  clickSpot = { x: p.x, y: p.y };
+  clickPhase = "in";
+  clickTime = performance.now();
+  statusEl.textContent = "Exploring the little details of love...";
+});
+
+document.getElementById("reset").onclick = () => {
+  clickPhase = "idle";
+  clickSpot = null;
+  clickZoomProgress = 0;
+  statusEl.textContent = "Hover or tap any word to magnify & glow";
+};
 
 document.getElementById("replay").onclick = () => {
-  resetCamera();
+  clickPhase = "idle";
+  clickSpot = null;
+  clickZoomProgress = 0;
   reveal = 0;
   statusUpdated = false;
   animationStart = performance.now();
@@ -407,11 +314,107 @@ function drawFireflies(now, dt) {
   ctx.restore();
 }
 
+function updateClickZoom(now) {
+  if (clickPhase === "idle") {
+    clickZoomProgress = 0;
+    return;
+  }
+
+  const dt = now - clickTime;
+
+  if (clickPhase === "in") {
+    const t = clamp(dt / 320, 0, 1);
+    clickZoomProgress = ease(t);
+    if (t >= 1) {
+      clickPhase = "hold";
+      clickTime = now;
+    }
+  } else if (clickPhase === "hold") {
+    clickZoomProgress = 1;
+    if (dt >= 1200) {
+      clickPhase = "out";
+      clickTime = now;
+    }
+  } else if (clickPhase === "out") {
+    const t = clamp(dt / 450, 0, 1);
+    clickZoomProgress = 1 - ease(t);
+    if (t >= 1) {
+      clickPhase = "idle";
+      clickSpot = null;
+      clickZoomProgress = 0;
+      statusEl.textContent = "Hover or tap any word to magnify & glow";
+    }
+  }
+}
+
+function drawMagnifier(px, py, radius, zoom, isClick) {
+  const rect = portraitRect();
+  const sx = (px - rect.x) / fit;
+  const sy = (py - rect.y) / fit;
+
+  const sampleW = (radius * 2) / (fit * zoom);
+  const sampleH = (radius * 2) / (fit * zoom);
+
+  ctx.save();
+
+  // Outer colorful glow ring
+  ctx.shadowColor = isClick ? "rgba(255, 45, 110, 0.85)" : "rgba(255, 115, 70, 0.65)";
+  ctx.shadowBlur = isClick ? 36 : 22;
+
+  ctx.beginPath();
+  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+
+  // Clip inside lens and draw magnified portrait
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.clip();
+
+  ctx.shadowBlur = 0;
+  ctx.drawImage(
+    img,
+    sx - sampleW / 2,
+    sy - sampleH / 2,
+    sampleW,
+    sampleH,
+    px - radius,
+    py - radius,
+    radius * 2,
+    radius * 2
+  );
+
+  // Subtle vibrant color tint glow on the magnified text
+  const grad = ctx.createRadialGradient(px, py, radius * 0.1, px, py, radius);
+  grad.addColorStop(0, isClick ? "rgba(255, 80, 130, 0.28)" : "rgba(255, 160, 60, 0.20)");
+  grad.addColorStop(0.65, isClick ? "rgba(255, 165, 50, 0.16)" : "rgba(255, 100, 130, 0.10)");
+  grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+  ctx.globalCompositeOperation = "color";
+  ctx.fillStyle = grad;
+  ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
+
+  // Extra bright center highlight
+  ctx.globalCompositeOperation = "screen";
+  ctx.fillStyle = isClick ? "rgba(255, 100, 140, 0.18)" : "rgba(255, 190, 90, 0.12)";
+  ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
+
+  ctx.restore();
+
+  // Glowing border ring
+  ctx.beginPath();
+  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.lineWidth = isClick ? 3.5 : 2;
+  ctx.strokeStyle = isClick ? "rgba(255, 65, 120, 0.9)" : "rgba(255, 135, 85, 0.85)";
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 function draw(now) {
   animationFrame = requestAnimationFrame(draw);
   ctx.clearRect(0, 0, W, H);
-
-  updateCamera(now);
 
   if (!animationStart) {
     animationStart = now;
@@ -422,15 +425,13 @@ function draw(now) {
   reveal = ease(clamp(elapsed / duration, 0, 1));
 
   drawFireflies(now, 16);
+  updateClickZoom(now);
 
   if (img.complete && img.naturalWidth) {
     const rect = portraitRect();
 
+    // Draw base portrait (bottom to top reveal)
     ctx.save();
-    ctx.translate(W / 2 + camera.x, H / 2 + camera.y);
-    ctx.scale(camera.zoom, camera.zoom);
-    ctx.translate(-W / 2, -H / 2);
-
     ctx.beginPath();
     ctx.rect(
       rect.x,
@@ -439,30 +440,57 @@ function draw(now) {
       rect.height * reveal
     );
     ctx.clip();
-
-    ctx.shadowColor = "rgba(255,140,110,.16)";
-    ctx.shadowBlur = 18;
     ctx.drawImage(img, rect.x, rect.y, rect.width, rect.height);
     ctx.restore();
 
-    const focus = selected || hover;
-    if (focus) {
-      const radius = selected
-        ? Math.min(W, H) * 0.22
-        : Math.min(W, H) * 0.13;
+    // Draw interactive hover magnifier or click zoom bubble
+    if (reveal >= 0.95) {
+      if (clickSpot && clickZoomProgress > 0.01) {
+        const radius = Math.min(W, H) * (0.09 + 0.11 * clickZoomProgress);
+        const zoom = 1 + 1.9 * clickZoomProgress;
+        drawMagnifier(clickSpot.x, clickSpot.y, radius, zoom, true);
+      } else if (hover && isInsidePortrait(hover)) {
+        const radius = Math.min(W, H) * 0.105;
+        drawMagnifier(hover.x, hover.y, radius, 2.25, false);
+      }
+    }
+  }
 
-      const gradient = ctx.createRadialGradient(
-        focus.x, focus.y, 4, focus.x, focus.y, radius
-      );
-      gradient.addColorStop(0, "rgba(255, 85, 130, 0.36)");
-      gradient.addColorStop(0.45, "rgba(255, 175, 65, 0.22)");
-      gradient.addColorStop(1, "rgba(255, 175, 65, 0)");
+  if (reveal >= 0.99 && !statusUpdated) {
+    statusUpdated = true;
+    statusEl.textContent = "Hover or tap any word to magnify & glow";
+  }
+}
 
-      ctx.save();
-      ctx.globalCompositeOperation = "multiply";
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      ctx.arc(focus.x, focus.y, radius, 0, Math.PI * 2);
+function startScene() {
+  resize();
+  spawnParticles();
+  loader.classList.add("hide");
+  animationStart = performance.now();
+  if (!animationFrame) {
+    animationFrame = requestAnimationFrame(draw);
+  }
+}
+
+img.onload = startScene;
+
+img.onerror = () => {
+  loader.classList.add("hide");
+  resize();
+  spawnParticles();
+  if (!animationFrame) {
+    animationFrame = requestAnimationFrame(draw);
+  }
+  statusEl.textContent = "Image missing: Please keep '" + imageName + "' beside index.html";
+};
+
+window.addEventListener("resize", resize);
+
+})();
+</script>
+
+</body>
+</html>ctx.arc(focus.x, focus.y, radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
