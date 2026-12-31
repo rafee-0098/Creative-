@@ -148,8 +148,8 @@ function draw(now){
   X.setTransform(D,0,0,D,0,0);X.clearRect(0,0,W,H);
   if(!art)return;
   const reveal=ease(clamp((now-start)/3600,0,1)),b=box();
-  if(focus&&now-focus.at>4500){focus=null;say('किसी भी शब्द पर टैप करें')}
-  const to=focus?{x:focus.w.x,y:focus.w.y,s:Math.max(b.f*4,Math.min(1.8,W*.5/focus.w.w))}:{x:art.width/2,y:art.height/2,s:b.f};
+  if(focus&&now-focus.at>6000){focus=null;say('किसी भी शब्द पर टैप करें')}
+  const to=focus?{x:focus.w.x,y:focus.w.y,s:Math.max(b.f*2.8,Math.min(1.35,W*.35/focus.w.w))}:{x:art.width/2,y:art.height/2,s:b.f};
   if(!view)view={...to};
   view.x+=(to.x-view.x)*.09;view.y+=(to.y-view.y)*.09;view.s*=(to.s/view.s)**.07;
   if(Math.abs(to.s/view.s-1)<.002&&Math.abs(to.x-view.x)<.3&&Math.abs(to.y-view.y)<.3)view={...to};
@@ -158,7 +158,7 @@ function draw(now){
   // पीछे हल्की फ़ोटो; close-up में और हल्की, ताकि शब्द साफ़ दिखें
   const z=clamp((view.s/b.f-1)/3,0,1);
   X.save();X.beginPath();X.rect(ax,ay+ah*(1-reveal),aw,ah*reveal);X.clip();
-  X.imageSmoothingQuality='high';X.globalAlpha=.68-.48*z;X.drawImage(base,ax,ay,aw,ah);X.globalAlpha=1;
+  X.imageSmoothingQuality='high';X.globalAlpha=.72-.12*z;X.drawImage(base,ax,ay,aw,ah);X.globalAlpha=1;
   X.drawImage(lay,0,0,W,H);X.drawImage(lay,0,0,W,H);X.restore();
 
   X.save();X.fillStyle='#f2a949';X.shadowColor='#ffbe5c';X.shadowBlur=8;
@@ -166,7 +166,7 @@ function draw(now){
     X.globalAlpha=.25+.65*Math.sin(now*.003+f.p)**2;X.beginPath();X.arc(f.x,f.y,f.r,0,7);X.fill()}
   X.restore();
 
-  if(!focus)drawParty(now);
+  if(!focus&&view.s<b.f*1.15)drawParty(now);else shown=[];
   drawSprinkles(now);
   const active=focus?focus.w:(hover||picked);
   if(active&&active!==last){amount=0;last=active;grow=focus?0:grow}
@@ -175,21 +175,29 @@ function draw(now){
   if(last&&amount>.02)glow(last,amount,grow);
 }
 
-C.addEventListener('pointermove',e=>{if(art&&!focus&&e.pointerType==='mouse')hover=wordAt(e)});
-C.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hover=null});
+let dwell,spot=[0,0];
+const zoomTo=(w,e)=>{clearTimeout(dwell);spot=[e.clientX,e.clientY];focus={w,at:performance.now()};picked=hover=null};
+C.addEventListener('pointermove',e=>{
+  if(!art||e.pointerType!=='mouse')return;
+  const w=wordAt(e);
+  if(!focus){hover=w;return}
+  clearTimeout(dwell);focus.at=performance.now();
+  // close-up में mouse दूसरे शब्द पर रुके तो camera वहीं चला जाता है
+  if(w&&w!==focus.w&&Math.hypot(e.clientX-spot[0],e.clientY-spot[1])>30)dwell=setTimeout(()=>{if(focus)zoomTo(w,e)},180);
+});
+C.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){clearTimeout(dwell);hover=null}});
 C.addEventListener('pointerup',e=>{
   const l=!focus&&letterAt(e);if(l){pop(l);return}
   if(!art||performance.now()-start<3400)return;
-  if(focus){focus=null;return}
   const w=wordAt(e);
-  if(!w){picked=hover=null;return}
-  // mouse: hover से बड़ा, click से close-up। mobile: पहला tap बड़ा, दूसरा tap close-up
-  if(e.pointerType==='mouse'||picked===w){focus={w,at:performance.now()};picked=hover=null;say(w.t)}
-  else{picked=w;say('close-up के लिए दोबारा टैप करें')}
+  if(!w){clearTimeout(dwell);focus=picked=hover=null;return}
+  // close-up में tap सीधे दूसरे शब्द पर; बाहर से: mouse एक click, mobile दो tap
+  if(focus||e.pointerType==='mouse'||picked===w)zoomTo(w,e);
+  else picked=w;
 });
 
 $('replay').onclick=()=>art&&replay();
-$('reset').onclick=()=>focus=picked=hover=null;
+$('reset').onclick=()=>{clearTimeout(dwell);focus=picked=hover=null};
 addEventListener('resize',resize);
 resize();requestAnimationFrame(draw);
 const photo=new Image();
