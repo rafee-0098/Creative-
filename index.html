@@ -1,683 +1,200 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#ffffff">
-<title>Love in Every Language</title>
-
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Happy Birthday Naaz</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap">
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #ffffff;
-  font-family: Arial, sans-serif;
-}
-
-#app {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #ffffff;
-}
-
-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  touch-action: manipulation;
-  cursor: zoom-in;
-}
-
-.header {
-  position: absolute;
-  top: 25px;
-  width: 100%;
-  text-align: center;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.heading {
-  color: #5c4330;
-  font-size: 11px;
-  letter-spacing: 4px;
-  text-transform: uppercase;
-}
-
-.subtitle {
-  margin-top: 9px;
-  color: #7d6d62;
-  font-size: 12px;
-}
-
-.controls {
-  position: absolute;
-  bottom: max(25px, env(safe-area-inset-bottom));
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  z-index: 2;
-}
-
-button {
-  padding: 12px 20px;
-  border-radius: 30px;
-  border: 1px solid rgba(120, 90, 65, .28);
-  background: rgba(255, 255, 255, .92);
-  color: #4b382a;
-  font-size: 12px;
-  cursor: pointer;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-}
-
-button:active {
-  transform: scale(.96);
-}
-
-#status {
-  position: absolute;
-  bottom: 85px;
-  width: 100%;
-  text-align: center;
-  color: #7c6b5e;
-  font-size: 11px;
-  pointer-events: none;
-  z-index: 2;
-}
-
-#loader {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: #ffffff;
-  z-index: 5;
-  transition: opacity .5s;
-}
-
-#loader.hide {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.loader-text {
-  color: #7c5c3e;
-  font-size: 11px;
-  letter-spacing: 4px;
-}
-
-@media (min-width: 700px) {
-  .heading { font-size: 13px; }
-  button { font-size: 13px; }
-}
-</style>
-</head>
-
-<body>
-
-<div id="app">
-  <canvas id="scene"></canvas>
-
-  <div class="header">
-    <div class="heading">A Thousand Ways To Say It</div>
-    <div class="subtitle">
-      Hover over the portrait · Click for glowing closeup
-    </div>
-  </div>
-
-  <div id="status">
-    Every little word is part of the portrait
-  </div>
-
-  <div class="controls">
-    <button id="replay">↻ Replay</button>
-    <button id="reset">◎ Full Portrait</button>
-  </div>
-
-  <div id="loader">
-    <div class="loader-text">Gathering little lights...</div>
-  </div>
-</div>
-
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#fff;font-family:Arial,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:zoom-in}
+h1{position:fixed;top:22px;width:100%;text-align:center;font-size:11px;font-weight:400;letter-spacing:4px;color:#5c4330;pointer-events:none}
+nav{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px}
+button{padding:11px 16px;border-radius:30px;border:1px solid #785a4147;background:#fffffff0;color:#4b382a;font-size:12px;cursor:pointer}
+#status{position:fixed;bottom:80px;width:100%;text-align:center;font-size:12px;color:#7c6b5e;pointer-events:none}
+</style></head><body>
+<canvas id="scene"></canvas>
+<h1>HAPPY BIRTHDAY NAAZ</h1>
+<div id="status">Happy Birthday Naaz</div>
+<nav><button id="replay">↻ Replay</button><button id="reset">◎ Full</button></nav>
 <script>
-(() => {
+// अपनी फ़ोटो का नाम यहाँ लिखें (index.html वाले folder में रखें)
+const PHOTO="photo.png";
+// अपने शब्द यहाँ बदलें या नए जोड़ें
+const PHRASES=["Happy Birthday Naaz","Happy Birthday","NAAZ ♥","HAPPY BIRTHDAY NAAZ","जन्मदिन मुबारक नाज़","Happy Birthday Naaz 🎂"];
 
-const canvas = document.getElementById("scene");
-const ctx = canvas.getContext("2d");
-const loader = document.getElementById("loader");
-const statusEl = document.getElementById("status");
+const $=id=>document.getElementById(id),C=$('scene'),X=C.getContext('2d'),say=t=>{};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>1-(1-t)**3;
+const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const font=s=>`700 ${s}px "Noto Sans",system-ui,sans-serif`;
+let W,H,D,art=null,words=[],flies=[],start=0,hover=null,picked=null,focus=null,view=null;
 
-const imageName = "Multilingual Love Letter Portrait.png";
-const img = new Image();
-img.src = encodeURIComponent(imageName);
-
-let W = window.innerWidth;
-let H = window.innerHeight;
-let dpr = 1;
-let fit = 1, baseX = 0, baseY = 0;
-
-let reveal = 0;
-let animationStart = 0;
-let statusUpdated = false;
-
-let particles = [];
-let hover = null;
-
-// Click closeup camera & highlight state
-let clickTargetImg = null; // { x, y } in image coordinates
-let clickProgress = 0;     // 0 = normal, 1 = full closeup + glow
-let clickPhase = "idle";   // idle | in | hold | out
-let clickTime = 0;
-let animationFrame = null;
-
-const reduceMotion =
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-
-function ease(t) {
-  return 1 - Math.pow(1 - t, 3);
-}
-
-function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  W = window.innerWidth;
-  H = window.innerHeight;
-
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  if (img.complete && img.naturalWidth) {
-    layout();
+let base,dark,lay,lg,key='';
+function build(img){
+  const w=1800,h=Math.min(2800,Math.round(img.height*w/img.width));
+  base=make(w,h);base.getContext('2d').drawImage(img,0,0,w,h);
+  // शब्दों का रंग: फ़ोटो का ही रंग, थोड़ा गहरा
+  dark=make(w,h);const g=dark.getContext('2d');g.drawImage(base,0,0);g.globalCompositeOperation='multiply';g.drawImage(base,0,0);g.globalAlpha=.4;g.drawImage(base,0,0);
+  g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(base,0,0);
+  let px=null;try{px=base.getContext('2d').getImageData(0,0,w,h).data}catch(e){}
+  const m=make(1,1).getContext('2d');m.font=font(12);const widths=PHRASES.map(t=>m.measureText(t).width);
+  words=[];let n=0;
+  for(let y=7;y<h;y+=13){
+    for(let x=-(y*7%50);x<w;){
+      const i=(n=(n+1+(Math.random()*4|0))%PHRASES.length),tw=widths[i],cx=clamp(x+tw/2|0,0,w-1),k=((y|0)*w+cx)*4;
+      if(!px||(px[k+3]>40&&Math.min(px[k],px[k+1],px[k+2])<238))words.push({t:PHRASES[i],x:x+tw/2,y,w:tw,s:12});
+      x+=tw+4;
+    }
   }
+  art={width:w,height:h};key='';replay();
 }
 
-function layout() {
-  const maxWidth = Math.min(W * 0.92, 700);
-  const maxHeight = H * 0.76;
+function box(){const f=Math.min(W*.70/art.width,H*.70/art.height);return{f,x:(W-art.width*f)/2,y:(H-art.height*f)/2}}
+function resize(){D=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;C.width=W*D;C.height=H*D;lay=make(C.width,C.height);lg=lay.getContext('2d');key=''}
+function replay(){popped=new Set();sprinkles=[];flyAt=performance.now();makeDeco();focus=hover=picked=null;view=null;start=performance.now();
+  flies=Array.from({length:110},()=>({x:Math.random()*W,y:H+Math.random()*H*.6,v:.4+Math.random(),r:.8+Math.random()*1.8,p:Math.random()*7}));
+  say('रोशनी से तस्वीर बन रही है…')}
 
-  fit = Math.min(maxWidth / img.width, maxHeight / img.height);
-  baseX = (W - img.width * fit) / 2;
-  baseY = (H - img.height * fit) / 2 + 10;
+const toScreen=(x,y)=>[(x-view.x)*view.s+W/2,(y-view.y)*view.s+H/2];
+function wordAt(e){
+  if(!view)return null;
+  const x=(e.clientX-W/2)/view.s+view.x,y=(e.clientY-H/2)/view.s+view.y;
+  let best=null,d=900;
+  for(const w of words){const dx=Math.max(0,Math.abs(w.x-x)-w.w/2),dy=w.y-y,q=dx*dx+dy*dy;if(q<=d){d=q;best=w}}
+  return best;
+}
+// सारे शब्द हर zoom पर दोबारा लिखे जाते हैं, इसलिए पास जाने पर भी साफ़ रहते हैं
+function renderWords(){
+  const k=[view.x.toFixed(1),view.y.toFixed(1),view.s.toFixed(3)].join();
+  if(k===key)return;key=k;
+  lg.setTransform(1,0,0,1,0,0);lg.globalCompositeOperation='source-over';lg.clearRect(0,0,lay.width,lay.height);
+  lg.setTransform(D,0,0,D,0,0);lg.font=font(12*view.s);lg.textAlign='center';lg.textBaseline='middle';lg.fillStyle='#000';
+  for(const w of words){const [x,y]=toScreen(w.x,w.y),m=w.w*view.s/2;
+    if(x>-m&&x<W+m&&y>-20&&y<H+20)lg.fillText(w.t,x,y)}
+  const [ax,ay]=toScreen(0,0);
+  lg.globalCompositeOperation='source-in';lg.drawImage(dark,ax,ay,art.width*view.s,art.height*view.s);
+}
+// grow=1: बड़ा शब्द (hover / पहला tap); grow=0: अपनी जगह, अपने आकार में, बस चमक
+function glow(word,a,grow){
+  const [x,y]=toScreen(word.x,word.y),real=word.s*view.s;
+  const fs=real+Math.max(0,Math.max(real*1.4,24)-real)*grow*a,tw=word.w*fs/word.s,R=Math.max(tw*.8,50);
+  const g=X.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(255,196,80,${.38*a})`);g.addColorStop(1,'rgba(255,196,80,0)');
+  X.fillStyle=g;X.fillRect(x-R,y-R,R*2,R*2);
+  X.save();X.globalAlpha=a;X.font=font(fs);X.textAlign='center';X.textBaseline='middle';
+  if(grow>.05){X.globalAlpha=a*grow;X.fillStyle='#fffaec';X.fillRect(x-tw/2-fs*.25,y-fs*.7,tw+fs*.5,fs*1.4);X.globalAlpha=a}
+  X.shadowColor='#ffa51f';X.shadowBlur=14*D;X.fillStyle='#d6134f';X.fillText(word.t,x,y);X.fillText(word.t,x,y);X.restore();
+}
+let amount=0,grow=0,last=null;
+// गुब्बारे जैसे चमकदार अक्षर, stars और sprinkles
+const RED='#e9121c',ORANGE='#ff9b05',GREEN='#55c414',PURPLE='#a322e0',PINK='#ff1480',BLUE='#0d84ee';
+const COLS=[{word:"HaPpy",c:[RED,ORANGE,GREEN,PURPLE,PINK],left:true},{word:"bIrthday",c:[BLUE,ORANGE,GREEN,PURPLE,RED,BLUE,ORANGE,GREEN],left:false}];
+const CONF=[RED,ORANGE,GREEN,PURPLE,PINK,BLUE,'#ffd21f'];
+let popped=new Set(),sprinkles=[],shown=[],sprites={},deco=[],flyAt=0,prev=0;
+const bubbleFont=s=>`700 ${s}px Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif`;
+function sprite(ch,color){
+  const id=ch+color;if(sprites[id])return sprites[id];
+  const S=420,c=make(S,S),g=c.getContext('2d');
+  const n=parseInt(color.slice(1),16),rgb=[n>>16,n>>8&255,n&255];
+  const tint=t=>'rgb('+rgb.map(v=>Math.round(t<0?v*(1+t):v+(255-v)*t))+')';
+  const y=ch===ch.toLowerCase()&&'gpy'.includes(ch)?188:218;
+  const setup=q=>{q.font=bubbleFont(300);q.textAlign='center';q.textBaseline='middle';q.lineJoin=q.lineCap='round'};
+  setup(g);
+  // गहरा किनारा और नीचे हल्की परछाईं
+  g.shadowColor='#00000045';g.shadowBlur=18;g.shadowOffsetY=12;g.lineWidth=52;g.strokeStyle=tint(-.42);g.strokeText(ch,210,y);
+  g.shadowColor='transparent';g.shadowOffsetY=0;g.fillStyle=tint(-.42);g.fillText(ch,210,y);
+  // परत दर परत रोशनी, ताकि अक्षर फूला हुआ (3D) लगे
+  g.globalCompositeOperation='source-atop';
+  for(let k=1;k<=16;k++){const t=k/16,col=tint(t<.6?-.42+t*.7:(t-.6)*.55);
+    g.lineWidth=Math.max(1,50-k*3);g.strokeStyle=g.fillStyle=g.shadowColor=col;g.shadowBlur=9;
+    g.strokeText(ch,210-k*.55,y-k*.8);if(k<9)g.fillText(ch,210-k*.55,y-k*.8)}
+  g.shadowColor='transparent';
+  // चमक: ऊपर-बाएँ तेज़, नीचे हल्की reflection
+  const shine=(dx,dy,width,alpha,soft)=>{const a=make(S,S),q=a.getContext('2d');setup(q);q.fillStyle='#fff';q.fillText(ch,210,y);
+    q.globalCompositeOperation='destination-out';q.lineJoin='round';q.fillText(ch,210+dx,y+dy);q.lineWidth=width;q.strokeText(ch,210+dx,y+dy);
+    const b=make(S,S),r=b.getContext('2d');r.shadowColor='#fff';r.shadowBlur=soft;r.shadowOffsetX=S;r.drawImage(a,-S,0);
+    g.globalAlpha=alpha;g.drawImage(b,0,0);g.globalAlpha=1};
+  shine(12,16,5,.95,5);shine(-9,-11,8,.45,9);
+  const top=g.createRadialGradient(150,110,4,150,110,130);top.addColorStop(0,'#ffffffaa');top.addColorStop(1,'#ffffff00');g.fillStyle=top;g.fillRect(0,0,S,S);
+  return sprites[id]=c;
+}
+document.fonts&&document.fonts.load('700 100px Fredoka').then(()=>sprites={}).catch(()=>{});
+function makeDeco(){deco=Array.from({length:70},(_,i)=>({x:(i%2?Math.random()*.27:.73+Math.random()*.27),y:Math.random(),r:i<16?6+Math.random()*6:2+Math.random()*3,star:i<16,p:Math.random()*7}))}
+function star(x,y,r){X.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;X.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}X.closePath();X.fill()}
+function drawParty(now){
+  X.fillStyle='#f7b500';
+  for(const d of deco){X.globalAlpha=.7+.3*Math.sin(now*.003+d.p);if(d.star)star(d.x*W,d.y*H,d.r);else{X.beginPath();X.arc(d.x*W,d.y*H,d.r,0,7);X.fill()}}
+  X.globalAlpha=1;shown=[];
+  // दोनों शब्द साथ आते हैं, कुछ देर तैरते हैं, फिर साथ उड़ जाते हैं
+  const all=(now-flyAt)/1000,cycle=Math.floor(all/13),t=all%13,Hc=H*.86;
+  COLS.forEach((col,ci)=>{const n=col.word.length,step=Hc/n,s=Math.min(step,W*(col.left?.17:.14)),x=col.left?Math.max(s*.6,W*.11):W-Math.max(s*.6,W*.11);
+    for(let i=0;i<n;i++){
+      const id=ci+'-'+i+'-'+cycle;if(popped.has(id))continue;
+      const tt=t-i*.6/n,fly=tt<2.8?H*(1-ease(clamp(tt/2.8,0,1))):tt<10?0:-H*1.15*clamp((tt-10)/2.4,0,1)**2;
+      const y=(H-Hc)/2+step*(i+.5)+fly+Math.sin(now*.002+i*.9)*s*.05,xx=x+Math.sin(now*.0016+i)*s*.07,size=s*1.36;
+      X.save();X.translate(xx,y);X.rotate(Math.sin(now*.0012+i*1.7)*.09);X.drawImage(sprite(col.word[i],col.c[i]),-size/2,-size/2,size,size);X.restore();
+      shown.push({id,x:xx,y,r:s*.5,c:col.c[i]})}});
+}
+const letterAt=e=>shown.find(l=>Math.hypot(e.clientX-l.x,e.clientY-l.y)<l.r);
+function pop(l){popped.add(l.id);
+  for(let i=0;i<130;i++){const a=Math.random()*7,v=60+Math.random()*320;
+    sprinkles.push({x:l.x,y:l.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-160,a:Math.random()*7,va:Math.random()*12-6,w:3+Math.random()*3,len:7+Math.random()*9,c:i%2?l.c:CONF[i%CONF.length]})}}
+function drawSprinkles(now){
+  const dt=Math.min(.033,(now-prev)/1000||0);prev=now;
+  sprinkles=sprinkles.filter(p=>{p.vx*=1-1.8*dt;p.vy=Math.min(p.vy+520*dt,230+p.len*6);p.x+=p.vx*dt+Math.sin(p.a)*.5;p.y+=p.vy*dt;p.a+=p.va*dt;
+    X.save();X.translate(p.x,p.y);X.rotate(p.a);X.strokeStyle=p.c;X.lineWidth=p.w;X.lineCap='round';X.beginPath();X.moveTo(-p.len/2,0);X.lineTo(p.len/2,0);X.stroke();X.restore();
+    return p.y<H+20});
+}
+function draw(now){
+  requestAnimationFrame(draw);
+  X.setTransform(D,0,0,D,0,0);X.clearRect(0,0,W,H);
+  if(!art)return;
+  const reveal=ease(clamp((now-start)/3600,0,1)),b=box();
+  if(focus&&now-focus.at>4500){focus=null;say('किसी भी शब्द पर टैप करें')}
+  const to=focus?{x:focus.w.x,y:focus.w.y,s:Math.max(b.f*4,Math.min(1.8,W*.5/focus.w.w))}:{x:art.width/2,y:art.height/2,s:b.f};
+  if(!view)view={...to};
+  view.x+=(to.x-view.x)*.09;view.y+=(to.y-view.y)*.09;view.s*=(to.s/view.s)**.07;
+  if(Math.abs(to.s/view.s-1)<.002&&Math.abs(to.x-view.x)<.3&&Math.abs(to.y-view.y)<.3)view={...to};
+  renderWords();
+  const [ax,ay]=toScreen(0,0),aw=art.width*view.s,ah=art.height*view.s;
+  // पीछे हल्की फ़ोटो; close-up में और हल्की, ताकि शब्द साफ़ दिखें
+  const z=clamp((view.s/b.f-1)/3,0,1);
+  X.save();X.beginPath();X.rect(ax,ay+ah*(1-reveal),aw,ah*reveal);X.clip();
+  X.imageSmoothingQuality='high';X.globalAlpha=.68-.48*z;X.drawImage(base,ax,ay,aw,ah);X.globalAlpha=1;
+  X.drawImage(lay,0,0,W,H);X.drawImage(lay,0,0,W,H);X.restore();
+
+  X.save();X.fillStyle='#f2a949';X.shadowColor='#ffbe5c';X.shadowBlur=8;
+  for(const f of flies){f.y-=f.v*(reveal<1?3:.8);f.x+=Math.sin(now*.001+f.p)*.4;if(f.y<-8){f.y=H+20;f.x=Math.random()*W}
+    X.globalAlpha=.25+.65*Math.sin(now*.003+f.p)**2;X.beginPath();X.arc(f.x,f.y,f.r,0,7);X.fill()}
+  X.restore();
+
+  if(!focus)drawParty(now);
+  drawSprinkles(now);
+  const active=focus?focus.w:(hover||picked);
+  if(active&&active!==last){amount=0;last=active;grow=focus?0:grow}
+  amount+=((active?1:0)-amount)*.14;
+  grow+=((focus?0:1)-grow)*.12;
+  if(last&&amount>.02)glow(last,amount,grow);
 }
 
-function spawnParticles() {
-  particles = [];
-  const count = Math.min(85, Math.round(W / 5));
-
-  for (let i = 0; i < count; i++) {
-    particles.push({
-      x: Math.random() * W,
-      y: H + Math.random() * H * 0.5,
-      speed: 0.35 + Math.random() * 0.9,
-      radius: 0.8 + Math.random() * 1.6,
-      alpha: 0.25 + Math.random() * 0.55,
-      phase: Math.random() * 6.28,
-      drift: (Math.random() - 0.5) * 0.35
-    });
-  }
-}
-
-function portraitRect() {
-  return {
-    x: baseX,
-    y: baseY,
-    width: img.width * fit,
-    height: img.height * fit
-  };
-}
-
-function pointerPosition(event) {
-  const rect = canvas.getBoundingClientRect();
-  return {
-    x: event.clientX - rect.left,
-    y: event.clientY - rect.top
-  };
-}
-
-function isInsidePortrait(p) {
-  const r = portraitRect();
-  return p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
-}
-
-canvas.addEventListener("pointermove", event => {
-  hover = pointerPosition(event);
+C.addEventListener('pointermove',e=>{if(art&&!focus&&e.pointerType==='mouse')hover=wordAt(e)});
+C.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hover=null});
+C.addEventListener('pointerup',e=>{
+  const l=!focus&&letterAt(e);if(l){pop(l);return}
+  if(!art||performance.now()-start<3400)return;
+  if(focus){focus=null;return}
+  const w=wordAt(e);
+  if(!w){picked=hover=null;return}
+  // mouse: hover से बड़ा, click से close-up। mobile: पहला tap बड़ा, दूसरा tap close-up
+  if(e.pointerType==='mouse'||picked===w){focus={w,at:performance.now()};picked=hover=null;say(w.t)}
+  else{picked=w;say('close-up के लिए दोबारा टैप करें')}
 });
 
-canvas.addEventListener("pointerleave", () => {
-  hover = null;
-});
-
-canvas.addEventListener("pointerdown", event => {
-  if (reveal < 0.95) return;
-  const p = pointerPosition(event);
-  if (!isInsidePortrait(p)) return;
-
-  const r = portraitRect();
-  clickTargetImg = {
-    x: (p.x - r.x) / fit,
-    y: (p.y - r.y) / fit
-  };
-  clickPhase = "in";
-  clickTime = performance.now();
-  statusEl.textContent = "Closeup & glowing highlight...";
-});
-
-document.getElementById("reset").onclick = () => {
-  clickPhase = "idle";
-  clickTargetImg = null;
-  clickProgress = 0;
-  statusEl.textContent = "Hover to magnify · Click any word for glowing closeup";
-};
-
-document.getElementById("replay").onclick = () => {
-  clickPhase = "idle";
-  clickTargetImg = null;
-  clickProgress = 0;
-  reveal = 0;
-  statusUpdated = false;
-  animationStart = performance.now();
-  spawnParticles();
-  statusEl.textContent = "Watch the portrait come alive...";
-};
-
-function drawFireflies(now, dt) {
-  ctx.save();
-  for (const p of particles) {
-    p.y -= p.speed * dt * 0.055;
-    p.x += Math.sin(now * 0.0008 + p.phase) * 0.28 + p.drift;
-
-    if (p.y < -8) {
-      p.y = H + Math.random() * 70;
-      p.x = Math.random() * W;
-    }
-
-    const alpha =
-      p.alpha * (0.35 + 0.65 * Math.sin(now * 0.003 + p.phase) ** 2);
-
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = "#f2a949";
-    ctx.shadowColor = "#ffbe5c";
-    ctx.shadowBlur = 8;
-
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function updateClickState(now) {
-  if (clickPhase === "idle") {
-    clickProgress = 0;
-    return;
-  }
-
-  const dt = now - clickTime;
-
-  if (clickPhase === "in") {
-    const t = clamp(dt / 450, 0, 1);
-    clickProgress = ease(t);
-    if (t >= 1) {
-      clickPhase = "hold";
-      clickTime = now;
-    }
-  } else if (clickPhase === "hold") {
-    clickProgress = 1;
-    if (dt >= 1800) {
-      clickPhase = "out";
-      clickTime = now;
-    }
-  } else if (clickPhase === "out") {
-    const t = clamp(dt / 550, 0, 1);
-    clickProgress = 1 - ease(t);
-    if (t >= 1) {
-      clickPhase = "idle";
-      clickTargetImg = null;
-      clickProgress = 0;
-      statusEl.textContent = "Hover to magnify · Click any word for glowing closeup";
-    }
-  }
-}
-
-function drawHighlightBubble(cx, cy, radius, imgX, imgY, zoom, alpha) {
-  const sampleW = (radius * 2) / (fit * zoom);
-  const sampleH = (radius * 2) / (fit * zoom);
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-
-  // Bright outer pink-gold glow
-  ctx.shadowColor = "rgba(255, 45, 110, 0.85)";
-  ctx.shadowBlur = 38;
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fillStyle = "#ffffff";
-  ctx.fill();
-
-  // Clip magnified text inside circle
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.clip();
-
-  ctx.shadowBlur = 0;
-  ctx.drawImage(
-    img,
-    imgX - sampleW / 2,
-    imgY - sampleH / 2,
-    sampleW,
-    sampleH,
-    cx - radius,
-    cy - radius,
-    radius * 2,
-    radius * 2
-  );
-
-  // Vibrant pink-gold color glow overlay
-  const grad = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
-  grad.addColorStop(0, "rgba(255, 70, 125, 0.30)");
-  grad.addColorStop(0.65, "rgba(255, 165, 50, 0.18)");
-  grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-
-  ctx.globalCompositeOperation = "color";
-  ctx.fillStyle = grad;
-  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-
-  // Extra screen glow highlight
-  ctx.globalCompositeOperation = "screen";
-  ctx.fillStyle = "rgba(255, 110, 145, 0.18)";
-  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-
-  ctx.restore();
-
-  // Glowing border ring
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = "rgba(255, 65, 120, 0.95)";
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function drawHoverMagnifier(px, py) {
-  const rect = portraitRect();
-  const sx = (px - rect.x) / fit;
-  const sy = (py - rect.y) / fit;
-  const radius = Math.min(W, H) * 0.105;
-  const zoom = 2.25;
-
-  const sampleW = (radius * 2) / (fit * zoom);
-  const sampleH = (radius * 2) / (fit * zoom);
-
-  ctx.save();
-  ctx.shadowColor = "rgba(255, 115, 70, 0.65)";
-  ctx.shadowBlur = 22;
-
-  ctx.beginPath();
-  ctx.arc(px, py, radius, 0, Math.PI * 2);
-  ctx.fillStyle = "#ffffff";
-  ctx.fill();
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(px, py, radius, 0, Math.PI * 2);
-  ctx.clip();
-
-  ctx.shadowBlur = 0;
-  ctx.drawImage(
-    img,
-    sx - sampleW / 2,
-    sy - sampleH / 2,
-    sampleW,
-    sampleH,
-    px - radius,
-    py - radius,
-    radius * 2,
-    radius * 2
-  );
-
-  const grad = ctx.createRadialGradient(px, py, radius * 0.1, px, py, radius);
-  grad.addColorStop(0, "rgba(255, 160, 60, 0.20)");
-  grad.addColorStop(0.65, "rgba(255, 100, 130, 0.10)");
-  grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-
-  ctx.globalCompositeOperation = "color";
-  ctx.fillStyle = grad;
-  ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
-
-  ctx.globalCompositeOperation = "screen";
-  ctx.fillStyle = "rgba(255, 190, 90, 0.12)";
-  ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
-
-  ctx.restore();
-
-  ctx.beginPath();
-  ctx.arc(px, py, radius, 0, Math.PI * 2);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = "rgba(255, 135, 85, 0.85)";
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function draw(now) {
-  animationFrame = requestAnimationFrame(draw);
-  ctx.clearRect(0, 0, W, H);
-
-  if (!animationStart) {
-    animationStart = now;
-  }
-
-  const elapsed = now - animationStart;
-  const duration = reduceMotion ? 500 : 3600;
-  reveal = ease(clamp(elapsed / duration, 0, 1));
-
-  drawFireflies(now, 16);
-  updateClickState(now);
-
-  if (img.complete && img.naturalWidth) {
-    const rect = portraitRect();
-
-    // Calculate full image closeup transform
-    let zoom = 1;
-    let tx = 0;
-    let ty = 0;
-
-    if (clickTargetImg && clickProgress > 0.001) {
-      zoom = 1 + 1.4 * clickProgress; // Zooms full portrait up to ~2.4x
-      const origX = rect.x + clickTargetImg.x * fit;
-      const origY = rect.y + clickTargetImg.y * fit;
-      tx = (W / 2 - origX) * clickProgress;
-      ty = (H / 2 - origY) * clickProgress;
-    }
-
-    // Draw full portrait (with bottom-to-top reveal + closeup camera)
-    ctx.save();
-    ctx.translate(W / 2 + tx * zoom, H / 2 + ty * zoom);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-W / 2, -H / 2);
-
-    ctx.beginPath();
-    ctx.rect(
-      rect.x,
-      rect.y + rect.height * (1 - reveal),
-      rect.width,
-      rect.height * reveal
-    );
-    ctx.clip();
-    ctx.drawImage(img, rect.x, rect.y, rect.width, rect.height);
-    ctx.restore();
-
-    // Soft white spotlight veil during closeup so highlighted text pops
-    if (clickTargetImg && clickProgress > 0.001) {
-      ctx.save();
-      ctx.fillStyle = "rgba(255, 255, 255, " + (0.48 * clickProgress) + ")";
-      ctx.fillRect(0, 0, W, H);
-      ctx.restore();
-
-      const radius = Math.min(W, H) * (0.12 + 0.06 * clickProgress);
-      drawHighlightBubble(
-        W / 2,
-        H / 2,
-        radius,
-        clickTargetImg.x,
-        clickTargetImg.y,
-        2.5,
-        clickProgress
-      );
-    } else if (reveal >= 0.95 && hover && isInsidePortrait(hover)) {
-      drawHoverMagnifier(hover.x, hover.y);
-    }
-  }
-
-  if (reveal >= 0.99 && !statusUpdated) {
-    statusUpdated = true;
-    statusEl.textContent = "Hover to magnify · Click any word for glowing closeup";
-  }
-}
-
-function startScene() {
-  resize();
-  spawnParticles();
-  loader.classList.add("hide");
-  animationStart = performance.now();
-  if (!animationFrame) {
-    animationFrame = requestAnimationFrame(draw);
-  }
-}
-
-img.onload = startScene;
-
-img.onerror = () => {
-  loader.classList.add("hide");
-  resize();
-  spawnParticles();
-  if (!animationFrame) {
-    animationFrame = requestAnimationFrame(draw);
-  }
-  statusEl.textContent = "Image missing: Please keep '" + imageName + "' beside index.html";
-};
-
-window.addEventListener("resize", resize);
-
-})();
+$('replay').onclick=()=>art&&replay();
+$('reset').onclick=()=>focus=picked=hover=null;
+addEventListener('resize',resize);
+resize();requestAnimationFrame(draw);
+const photo=new Image();
+photo.onload=()=>build(photo);
+photo.onerror=()=>($('status').textContent=PHOTO+' नहीं मिली, इसे index.html वाले folder में रखें');
+photo.src=encodeURIComponent(PHOTO);
 </script>
-
-</body>
-</html>  } else if (hover && isInsidePortrait(hover)) {
-        const radius = Math.min(W, H) * 0.105;
-        drawMagnifier(hover.x, hover.y, radius, 2.25, false);
-      }
-    }
-  }
-
-  if (reveal >= 0.99 && !statusUpdated) {
-    statusUpdated = true;
-    statusEl.textContent = "Hover or tap any word to magnify & glow";
-  }
-}
-
-function startScene() {
-  resize();
-  spawnParticles();
-  loader.classList.add("hide");
-  animationStart = performance.now();
-  if (!animationFrame) {
-    animationFrame = requestAnimationFrame(draw);
-  }
-}
-
-img.onload = startScene;
-
-img.onerror = () => {
-  loader.classList.add("hide");
-  resize();
-  spawnParticles();
-  if (!animationFrame) {
-    animationFrame = requestAnimationFrame(draw);
-  }
-  statusEl.textContent = "Image missing: Please keep '" + imageName + "' beside index.html";
-};
-
-window.addEventListener("resize", resize);
-
-})();
-</script>
-
-</body>
-</html>ctx.arc(focus.x, focus.y, radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  if (reveal >= 0.99 && !statusUpdated) {
-    statusUpdated = true;
-    statusEl.textContent = "Tap anywhere on the portrait to explore";
-  }
-}
-
-function startScene() {
-  resize();
-  spawnParticles();
-  loader.classList.add("hide");
-  animationStart = performance.now();
-  if (!animationFrame) {
-    animationFrame = requestAnimationFrame(draw);
-  }
-}
-
-img.onload = startScene;
-
-img.onerror = () => {
-  loader.classList.add("hide");
-  resize();
-  spawnParticles();
-  if (!animationFrame) {
-    animationFrame = requestAnimationFrame(draw);
-  }
-  statusEl.textContent = "Image missing: Please keep '" + imageName + "' beside index.html";
-};
-
-window.addEventListener("resize", resize);
-
-})();
-</script>
-
-</body>
-</html>ionFrame = requestAnimationFrame(draw);
-  }
-  statusEl.textContent = "Image missing: Please keep '" + imageName + "' beside index.html";
-};
-
-window.addEventListener("resize", resize);
-
-})();
-</script>
-
-</body>
-</html>tusEl.textContent = "Image missing: Please keep portrait.webp beside index.html";
-};
-window.addEventListener("resize", resize);
-
-})();
-</script>
-
-</body>
-</html>
+</body></html>
